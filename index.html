@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>To-do list</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 30rem; margin: 3rem auto; padding: 0 1rem; }
+    form { display: flex; gap: .5rem; }
+    input[type=text] { flex: 1; padding: .6rem; font-size: 1rem; }
+    button { padding: .6rem 1rem; cursor: pointer; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid #ddd; }
+    li.done span { text-decoration: line-through; color: #888; }
+    li span { flex: 1; }
+    .filters button.active { font-weight: bold; text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <h1>To-do list</h1>
+  <form id="form">
+    <input type="text" id="input" placeholder="What needs doing?" required>
+    <button>Add</button>
+  </form>
+  <p class="filters">
+    <button data-filter="all" class="active">All</button>
+    <button data-filter="active">Active</button>
+    <button data-filter="done">Done</button>
+    <span id="count"></span>
+  </p>
+  <ul id="list"></ul>
+
+  <script>
+    const KEY = 'todo-app-items';
+    let todos = [];
+    let filter = 'all';
+    try { todos = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { todos = []; }
+
+    const list = document.getElementById('list');
+    const count = document.getElementById('count');
+
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(todos)); } catch (e) {} }
+
+    function render() {
+      list.innerHTML = '';
+      const shown = todos.filter(t => filter === 'all' || (filter === 'done') === t.done);
+      shown.forEach(todo => {
+        const li = document.createElement('li');
+        if (todo.done) li.classList.add('done');
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = todo.done;
+        box.onchange = () => { todo.done = box.checked; save(); render(); };
+        const label = document.createElement('span');
+        label.textContent = todo.text; // textContent avoids HTML injection
+        const del = document.createElement('button');
+        del.textContent = 'Delete';
+        del.onclick = () => { todos = todos.filter(t => t.id !== todo.id); save(); render(); };
+        li.append(box, label, del);
+        list.appendChild(li);
+      });
+      count.textContent = todos.filter(t => !t.done).length + ' left';
+    }
+
+    document.getElementById('form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('input');
+      const text = input.value.trim();
+      if (text) { todos.push({ id: Date.now(), text, done: false }); save(); render(); }
+      input.value = '';
+    });
+
+    document.querySelectorAll('.filters button').forEach(btn => btn.addEventListener('click', () => {
+      filter = btn.dataset.filter;
+      document.querySelectorAll('.filters button').forEach(b => b.classList.toggle('active', b === btn));
+      render();
+    }));
+
+    render();
+  </script>
+</body>
+</html>
